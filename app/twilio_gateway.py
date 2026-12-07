@@ -13,6 +13,7 @@ from app.config import settings
 from app.dashboard_events import broadcast
 from app.data.customer_lookup import get_customer_context
 from app.llm.cloudera_inference import generate_greeting, generate_reply
+from app.network_signals import get_network_status
 from app.stt.factory import get_stt_provider
 from app.tts.base import TTSProvider
 from app.tts.factory import get_tts_provider
@@ -215,7 +216,16 @@ async def handle_media_stream(websocket: WebSocket) -> None:
                 start = message["start"]
                 stream_sid = start["streamSid"]
                 caller_number = start.get("customParameters", {}).get("caller_number", "")
-                context = get_customer_context(caller_number)
+                raw_context = get_customer_context(caller_number)
+                home_cell_id = raw_context.get("home_cell_id")
+                network_info = get_network_status(home_cell_id)
+                # home_cell_id itself isn't useful to the LLM (it's an
+                # internal join key, not something to read back to the
+                # caller) -- only the plain-language summary, if there's a
+                # known issue, goes into the context it sees.
+                context = {k: v for k, v in raw_context.items() if k != "home_cell_id"}
+                if network_info:
+                    context["network_status"] = network_info["summary"]
                 session = CallSession(
                     call_sid=start["callSid"],
                     stream_sid=stream_sid,
@@ -237,6 +247,14 @@ async def handle_media_stream(websocket: WebSocket) -> None:
                         "plan": context.get("plan_name"),
                         "loyalty_tier": context.get("loyalty_tier"),
                         "customer_since_date": context.get("customer_since_date"),
+                    }
+                )
+                await broadcast(
+                    {
+                        "type": "network_status",
+                        "known_issue": network_info is not None,
+                        "cell_id": home_cell_id,
+                        "summary": network_info["summary"] if network_info else None,
                     }
                 )
                 stt = get_stt_provider()

@@ -7,6 +7,8 @@
 - `tests/test_cloudera_inference.py`: reasoning-model handling (stripping
   `<think>` blocks, the thinking-off directive, recovering answers misfiled
   into `reasoning_content`, and fallback behavior on truncation).
+- `tests/test_network_signals.py`: cell-to-issue lookup, including the
+  unknown-cell and missing-cell-id cases.
 - `scripts/seed_customer_data.py` run successfully, producing 40 synthetic
   customers; spot-checked lookups by phone number in several formats.
 - All modules byte-compile and the FastAPI app imports and wires up its
@@ -35,6 +37,11 @@
   (`SILENCE_RMS_THRESHOLD`, `SILENCE_DURATION_MS`, `MIN_SPEECH_MS`) are
   heuristic starting points, not calibrated against a real phone line's noise
   floor — expect to tune them once you're testing with actual calls.
+- `app/network_signals.py` is a static synthetic lookup table (one staged
+  cell with a known issue), not a live connection to a real network agent --
+  see [`docs/architecture.md`](architecture.md#network-signal-correlation).
+  Real code, real demo behavior, honestly a stand-in for a signal source
+  that doesn't exist yet.
 - If `CAII_MODEL_NAME` points at a reasoning model, a turn that can't
   separate reasoning from the answer (see
   [`docs/architecture.md`](architecture.md#reasoning-models-on-the-llm-endpoint))

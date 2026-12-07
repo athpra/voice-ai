@@ -40,8 +40,19 @@ TIERS = ["Bronze", "Silver", "Gold", "Platinum"]
 NUM_CUSTOMERS = 40
 SEED = 20260723  # deterministic so the demo dataset is reproducible across runs
 
+# Synthetic cell inventory a customer's home cell can be assigned to. The
+# naming convention (site "GNB<n>", cell "<site>-C<sector>") matches the
+# sibling mobile-noc-agent-demo prototype's synthetic 12-gNB, 36-cell network
+# (see app/network_signals.py) so a correlated cell ID means the same thing
+# in both demos, even though nothing here actually calls into that repo.
+_CELL_SITES = [f"GNB{1037 + i}" for i in range(12)]
+CELL_IDS = [f"{site}-C{sector}" for site in _CELL_SITES for sector in (1, 2, 3)]
+
 # A real record for live demo calls -- not synthetic, so the agent can greet
-# the actual caller by name with a genuine tenure/loyalty story.
+# the actual caller by name with a genuine tenure/loyalty story. Its home
+# cell (GNB1042-C1) is the one app/network_signals.py reports as degraded --
+# the same cell mobile-noc-agent-demo stages its PCI-confusion fault on --
+# so a live call from this number demonstrates real network correlation.
 DEMO_CUSTOMER = {
     "phone_number": "+18577578290",
     "full_name": "Athul Prasad",
@@ -56,6 +67,7 @@ DEMO_CUSTOMER = {
     "contract_end_date": (date.today() + timedelta(days=210)).isoformat(),
     "city": "San Francisco, California",
     "customer_since_date": "2018-03-14",
+    "home_cell_id": "GNB1042-C1",
 }
 
 
@@ -87,6 +99,7 @@ def build_customers() -> list[dict]:
                 "contract_end_date": contract_end.isoformat(),
                 "city": rng.choice(CITIES),
                 "customer_since_date": customer_since.isoformat(),
+                "home_cell_id": rng.choice(CELL_IDS),
             }
         )
     return customers
@@ -114,7 +127,8 @@ def seed(db_path: str | None = None) -> str:
                 loyalty_tier TEXT,
                 contract_end_date TEXT,
                 city TEXT,
-                customer_since_date TEXT
+                customer_since_date TEXT,
+                home_cell_id TEXT
             )
             """
         )
@@ -133,10 +147,11 @@ def seed(db_path: str | None = None) -> str:
                 c["contract_end_date"],
                 c["city"],
                 c["customer_since_date"],
+                c["home_cell_id"],
             )
             for c in build_customers()
         ]
-        conn.executemany("INSERT INTO customers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        conn.executemany("INSERT INTO customers VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
         conn.commit()
     finally:
         conn.close()

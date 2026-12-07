@@ -81,16 +81,20 @@ async def _run_simulation() -> None:
             "type": "customer_identified", "known": True, "name": "Athul Prasad",
             "plan": "Unlimited Plus", "loyalty_tier": "Platinum", "customer_since_date": "2018-03-14",
         }),
+        (0.9, {
+            "type": "network_status", "known_issue": True, "cell_id": "GNB1042-C1",
+            "summary": "Handover failures since this morning, traced to a small cell commissioned nearby that's reusing a neighbour's PCI -- flagged for the network team, a fix is already in progress.",
+        }),
         (1.4, {"type": "routing_to_llm"}),
         (2.6, {"type": "greeting_sent", "text": "Hi Athul, great to hear from you! It's a mild 61 degrees and clear out in San Francisco today -- and thank you for being a Platinum customer with us for 7 years."}),
         (2.7, {"type": "speaking"}),
         (5.2, {"type": "speaking_done"}),
-        (6.4, {"type": "caller_said", "text": "I'm doing well, thanks! Can you tell me how much data I've used this month?"}),
+        (6.4, {"type": "caller_said", "text": "Actually, my calls keep dropping near my house the last couple of days."}),
         (6.6, {"type": "routing_to_llm"}),
-        (7.8, {"type": "agent_reply", "text": "Of course -- you've used 42.3 of your 100 GB this month, so you've got plenty left."}),
-        (7.9, {"type": "speaking"}),
-        (10.0, {"type": "speaking_done"}),
-        (11.5, {"type": "call_ended", "call_sid": "CAsimulated000"}),
+        (8.4, {"type": "agent_reply", "text": "I can see that -- there's a known network issue near you from a small cell that went live nearby, and our network team is already working on a fix, so it should clear up soon."}),
+        (8.5, {"type": "speaking"}),
+        (10.8, {"type": "speaking_done"}),
+        (12.3, {"type": "call_ended", "call_sid": "CAsimulated000"}),
     ]
     elapsed = 0.0
     for timestamp, event in steps:

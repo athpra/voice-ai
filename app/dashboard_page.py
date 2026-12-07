@@ -198,6 +198,22 @@ DASHBOARD_HTML = """<!doctype html>
   .caller-card .name { font-size: 1.15rem; font-weight: 700; }
   .caller-card .details { color: var(--muted); font-size: 0.85rem; }
 
+  /* -------- network advisory -------- */
+  .network-card {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--signal);
+    border-radius: 12px;
+    padding: 1.1rem 1.4rem;
+    gap: 0.3rem;
+    flex-direction: column;
+  }
+  .network-card.show { display: flex; }
+  .network-card .tag { font-family: ui-monospace, monospace; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--signal); }
+  .network-card .cell { font-size: 1.0rem; font-weight: 700; }
+  .network-card .details { color: var(--muted); font-size: 0.85rem; }
+
   /* -------- transcript -------- */
   .transcript {
     background: var(--surface);
@@ -254,6 +270,8 @@ DASHBOARD_HTML = """<!doctype html>
         <div class="arrow">&rarr;</div>
         <div class="node" data-node="cdp" data-state="idle"><div class="ring"><div class="core"></div></div><div class="label">CDP</div><div class="sub">Customer data</div></div>
         <div class="arrow">&rarr;</div>
+        <div class="node" data-node="noc" data-state="idle"><div class="ring"><div class="core"></div></div><div class="label">NOC</div><div class="sub">Network signal</div></div>
+        <div class="arrow">&rarr;</div>
         <div class="node" data-node="stt" data-state="idle"><div class="ring"><div class="core"></div></div><div class="label">STT</div><div class="sub">Cartesia</div></div>
         <div class="arrow">&rarr;</div>
         <div class="node" data-node="llm" data-state="idle"><div class="ring"><div class="core"></div></div><div class="label">LLM</div><div class="sub">Cloudera AI</div></div>
@@ -265,6 +283,12 @@ DASHBOARD_HTML = """<!doctype html>
         <span class="tag" id="callerTag">Recognized caller</span>
         <span class="name" id="callerName"></span>
         <span class="details" id="callerDetails"></span>
+      </div>
+
+      <div class="network-card" id="networkCard">
+        <span class="tag">Network advisory &middot; known issue near caller</span>
+        <span class="cell" id="networkCell"></span>
+        <span class="details" id="networkDetails"></span>
       </div>
 
       <div class="transcript" id="transcript"></div>
@@ -293,6 +317,9 @@ DASHBOARD_HTML = """<!doctype html>
   var callerTagEl = document.getElementById("callerTag");
   var callerNameEl = document.getElementById("callerName");
   var callerDetailsEl = document.getElementById("callerDetails");
+  var networkCardEl = document.getElementById("networkCard");
+  var networkCellEl = document.getElementById("networkCell");
+  var networkDetailsEl = document.getElementById("networkDetails");
   var transcriptEl = document.getElementById("transcript");
   var resetTimer = null;
 
@@ -304,6 +331,7 @@ DASHBOARD_HTML = """<!doctype html>
     setNode("twilio", "idle");
     setNode("app", "idle");
     setNode("cdp", "idle");
+    setNode("noc", "idle");
     setNode("stt", "idle");
     setNode("llm", "idle");
     setNode("tts", "idle");
@@ -314,6 +342,7 @@ DASHBOARD_HTML = """<!doctype html>
     liveEl.classList.remove("show");
     transcriptEl.innerHTML = "";
     callerCardEl.classList.remove("show");
+    networkCardEl.classList.remove("show");
     resetPipeline();
   }
 
@@ -356,16 +385,19 @@ DASHBOARD_HTML = """<!doctype html>
         callStatusEl.textContent = "In call";
         callStatusEl.classList.remove("ended");
         callerNumberEl.textContent = evt.caller_number || "Unknown";
+        networkCardEl.classList.remove("show");
         setNode("caller", "active");
         setNode("twilio", "active");
         setNode("app", "active");
         setNode("cdp", "active");
+        setNode("noc", "idle");
         setNode("stt", "active");
         setNode("llm", "idle");
         setNode("tts", "idle");
         break;
       case "customer_identified":
         setNode("cdp", "done");
+        setNode("noc", "active");
         callerCardEl.classList.add("show");
         if (evt.known) {
           callerTagEl.textContent = "Recognized caller";
@@ -380,6 +412,16 @@ DASHBOARD_HTML = """<!doctype html>
           callerTagEl.textContent = "New caller";
           callerNameEl.textContent = "Unrecognized number";
           callerDetailsEl.textContent = "No account on file — treated as a new customer.";
+        }
+        break;
+      case "network_status":
+        setNode("noc", "done");
+        if (evt.known_issue) {
+          networkCardEl.classList.add("show");
+          networkCellEl.textContent = evt.cell_id ? ("Home cell " + evt.cell_id) : "Known issue near caller";
+          networkDetailsEl.textContent = evt.summary || "";
+        } else {
+          networkCardEl.classList.remove("show");
         }
         break;
       case "routing_to_llm":

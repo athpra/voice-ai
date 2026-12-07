@@ -123,6 +123,29 @@ To use it, set `STT_PROVIDER=cloudera_whisper` plus `CAII_STT_BASE_URL` and
 `.env.example`. `CAII_STT_MODEL_NAME` defaults to `nvidia/riva-asr/whisper`;
 override it if your deployment registers the model under a different name.
 
+## Network signal correlation
+
+Each customer record carries a `home_cell_id` (added by `scripts/seed_customer_data.py`,
+using the same `"<site>-C<sector>"` naming as the sibling `mobile-noc-agent-demo`
+prototype's synthetic 12-gNB, 36-cell network). On call start,
+`app/twilio_gateway.py` looks that cell up in `app/network_signals.py` and, if
+it has a known issue, folds a plain-language summary into the caller context
+as `network_status` -- the LLM's system prompt instructs it to proactively
+mention a known issue when relevant (e.g. the caller reports dropped calls)
+and never invent one that isn't there. The `/dashboard` page's **NOC** node
+and amber network-advisory card surface the same correlation live.
+
+**What this is, plainly:** `app/network_signals.py` is a small static lookup
+table seeded with one staged scenario (cell `GNB1042-C1`, matching
+mobile-noc-agent-demo's own staged PCI-confusion fault) -- not a live call
+into that repo or into any real network-intelligence agent. The two demos
+don't share a runtime. This is the first slice ("Phase 1") of a larger,
+still-proposed integration -- see the "Closed-Loop RAN Care" concept note
+for the fuller architecture (joint reasoning/data plane, a certified
+ontology layer, RAN-edge colocation) that this is a real, working wedge of,
+not a mock of the whole thing. Swap `_KNOWN_ISSUES` for a real call to a
+network agent once that integration exists.
+
 ## Reasoning models on the LLM endpoint
 
 `CAII_MODEL_NAME` can point at a reasoning model (e.g. an NVIDIA Nemotron

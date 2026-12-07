@@ -48,6 +48,12 @@ bring that recommendation up again -- just acknowledge them briefly and ask \
 if there's anything else, even if they mention the topic again in passing.
 - If something truly isn't covered above, say so plainly rather than \
 guessing or stalling.
+- If "network status" appears in the caller's account details above, it \
+describes a real, known issue affecting their area -- proactively mention \
+it if relevant (e.g. they report dropped calls, bad signal, or connectivity \
+problems) and reassure them it's already being addressed. Don't bring it up \
+for unrelated questions, and never invent a network issue that isn't listed \
+there.
 """
 
 # Cloudera AI Inference Service exposes an OpenAI-compatible endpoint, so the
